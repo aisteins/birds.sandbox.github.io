@@ -1,761 +1,262 @@
-<!--
-Path: C:\aisteins\www\index.html
-Filename: index.html
-Definition: First local-only aistein web UI prototype. Provides navigation, a compiler-plan preview,
-script filename selection, and a manually testable storyboard. It does not upload files or run commands.
--->
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10151d">
-  <title>aisteins — project workspace</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #10151d;
-      --panel: #171e29;
-      --panel-2: #1d2633;
-      --border: #2d3949;
-      --text: #e9eef5;
-      --muted: #9aa9bb;
-      --accent: #77d6bb;
-      --accent-dark: #193b39;
-      --warning: #f2ca76;
-      --danger: #e88c8c;
-      --radius: 12px;
-      font-family: Inter, "Segoe UI", system-ui, sans-serif;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-width: 320px;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--text);
-    }
-
-    button, select {
-      font: inherit;
-    }
-
-    button {
-      color: inherit;
-      cursor: pointer;
-    }
-
-    .app {
-      min-height: 100vh;
-      display: grid;
-      grid-template-rows: 64px 1fr;
-    }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 22px;
-      border-bottom: 1px solid var(--border);
-      background: #131a23;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: .02em;
-    }
-
-    .brand-mark {
-      display: grid;
-      place-items: center;
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
-      background: var(--accent);
-      color: #10201e;
-      font-weight: 900;
-    }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .status-pill, .tag {
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 6px 10px;
-      color: var(--muted);
-      font-size: 12px;
-    }
-
-    .workspace {
-      display: grid;
-      grid-template-columns: 220px minmax(0, 1fr);
-      min-height: 0;
-    }
-
-    .sidebar {
-      padding: 20px 12px;
-      border-right: 1px solid var(--border);
-      background: #131a23;
-    }
-
-    .nav-label {
-      margin: 8px 10px 12px;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .1em;
-      text-transform: uppercase;
-    }
-
-    .nav-button {
-      display: flex;
-      width: 100%;
-      align-items: center;
-      gap: 11px;
-      margin: 4px 0;
-      padding: 11px 12px;
-      border: 1px solid transparent;
-      border-radius: 9px;
-      background: transparent;
-      color: var(--muted);
-      text-align: left;
-    }
-
-    .nav-button:hover, .nav-button[aria-current="page"] {
-      border-color: var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-    }
-
-    .nav-icon {
-      width: 20px;
-      text-align: center;
-    }
-
-    main {
-      width: 100%;
-      max-width: 1500px;
-      margin: 0 auto;
-      padding: 28px;
-    }
-
-    .page-heading {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 22px;
-    }
-
-    h1, h2, h3, p { margin-top: 0; }
-
-    h1 {
-      margin-bottom: 6px;
-      font-size: clamp(24px, 3vw, 32px);
-    }
-
-    h2 { font-size: 19px; }
-    h3 { font-size: 15px; }
-
-    .muted, .help {
-      color: var(--muted);
-      line-height: 1.55;
-    }
-
-    .help { font-size: 13px; }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    .card {
-      min-width: 0;
-      padding: 20px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--panel);
-    }
-
-    .card + .card { margin-top: 0; }
-
-    .card-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .card-header h2, .card-header h3 { margin-bottom: 4px; }
-
-    .stack {
-      display: grid;
-      gap: 14px;
-    }
-
-    .field label {
-      display: block;
-      margin-bottom: 7px;
-      color: var(--muted);
-      font-size: 13px;
-    }
-
-    .field select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #111822;
-      color: var(--text);
-    }
-
-    .button-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 9px;
-      align-items: center;
-    }
-
-    .button {
-      min-height: 39px;
-      padding: 9px 13px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--panel-2);
-    }
-
-    .button:hover { border-color: var(--accent); }
-
-    .button.primary {
-      border-color: var(--accent);
-      background: var(--accent);
-      color: #10201e;
-      font-weight: 700;
-    }
-
-    .button:disabled {
-      cursor: not-allowed;
-      opacity: .5;
-    }
-
-    .folder-name, .file-list, .command-box, .empty-state {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #111822;
-    }
-
-    .folder-name {
-      overflow-wrap: anywhere;
-      padding: 10px 12px;
-      color: var(--text);
-      font-size: 13px;
-    }
-
-    .command-box {
-      overflow: auto;
-      padding: 14px;
-      color: #cbe8df;
-      font: 12px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace;
-      white-space: pre-wrap;
-    }
-
-    .notice {
-      padding: 12px 14px;
-      border: 1px solid #65552e;
-      border-radius: 8px;
-      background: #30291a;
-      color: #f5dfa8;
-      font-size: 13px;
-      line-height: 1.5;
-    }
-
-    .file-list {
-      min-height: 90px;
-      padding: 12px;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.8;
-      overflow-wrap: anywhere;
-    }
-
-    .story-list {
-      display: grid;
-      gap: 10px;
-    }
-
-    .story-item {
-      display: grid;
-      grid-template-columns: 34px minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 12px;
-      padding: 13px;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      background: #111822;
-    }
-
-    .story-number {
-      display: grid;
-      place-items: center;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: var(--accent-dark);
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    .test-status {
-      min-width: 70px;
-      color: var(--muted);
-      font-size: 12px;
-      text-align: right;
-    }
-
-    .test-status.pass { color: var(--accent); }
-    .test-status.fail { color: var(--danger); }
-
-    .summary-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin: 14px 0 20px;
-    }
-
-    .summary-item {
-      flex: 1 1 160px;
-      padding: 14px;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      background: var(--panel);
-    }
-
-    .summary-item strong {
-      display: block;
-      margin-bottom: 4px;
-      font-size: 20px;
-    }
-
-    .screen[hidden] { display: none; }
-
-    .footer-note {
-      margin-top: 18px;
-      color: var(--muted);
-      font-size: 12px;
-    }
-
-    .visually-hidden {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-
-    @media (max-width: 760px) {
-      .workspace { grid-template-columns: 1fr; }
-      .sidebar {
-        display: flex;
-        gap: 5px;
-        overflow-x: auto;
-        padding: 8px;
-        border-right: 0;
-        border-bottom: 1px solid var(--border);
+<html lang="en" class="h-100" data-bs-theme="auto">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="" />
+    <meta
+      name="author"
+      content="Mark Otto, Jacob Thornton, and Bootstrap contributors"
+    />
+    <meta name="generator" content="Astro v5.13.2" />
+    <title>Sticky Footer Navbar Template · Bootstrap v5.3</title>
+    <link
+      rel="canonical"
+      href="https://getbootstrap.com/docs/5.3/examples/sticky-footer-navbar/"
+    />
+    <script src="../assets/js/color-modes.js"></script>
+    <link href="../assets/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <meta name="theme-color" content="#712cf9" />
+    <link href="sticky-footer-navbar.css" rel="stylesheet" />
+    <style>
+      .bd-placeholder-img {
+        font-size: 1.125rem;
+        text-anchor: middle;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        user-select: none;
       }
-      .nav-label { display: none; }
-      .nav-button {
-        flex: 0 0 auto;
-        width: auto;
-        margin: 0;
-        padding: 9px 11px;
-      }
-      main { padding: 18px 14px; }
-      .grid { grid-template-columns: 1fr; }
-      .topbar { padding: 0 14px; }
-      .story-item { grid-template-columns: 30px minmax(0, 1fr); }
-      .story-item .button, .test-status { grid-column: 2; text-align: left; }
-    }
-  </style>
-</head>
-<body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">a</span>
-        <span>aisteins</span>
-      </div>
-      <div class="top-actions">
-        <span class="status-pill">Prototype · local only</span>
-      </div>
-    </header>
-
-    <div class="workspace">
-      <nav class="sidebar" aria-label="Main navigation">
-        <div class="nav-label">Workspace</div>
-        <button class="nav-button" data-view="overview" aria-current="page">
-          <span class="nav-icon" aria-hidden="true">⌂</span> Overview
-        </button>
-        <button class="nav-button" data-view="compiler">
-          <span class="nav-icon" aria-hidden="true">⚙</span> Compiler
-        </button>
-        <button class="nav-button" data-view="scripts">
-          <span class="nav-icon" aria-hidden="true">▤</span> Import scripts
-        </button>
-        <button class="nav-button" data-view="results">
-          <span class="nav-icon" aria-hidden="true">▣</span> Results
-        </button>
-        <button class="nav-button" data-view="storyboard">
-          <span class="nav-icon" aria-hidden="true">✓</span> Storyboard test
-        </button>
-      </nav>
-
-      <main>
-        <section class="screen" id="overview">
-          <div class="page-heading">
-            <div>
-              <h1>Project workspace</h1>
-              <p class="muted">A first-pass interface for the aistein project.</p>
-            </div>
-            <span class="tag">No files uploaded · no commands run</span>
-          </div>
-
-          <div class="summary-strip">
-            <div class="summary-item"><strong>UCRT64</strong><span class="muted">Compiler target environment</span></div>
-            <div class="summary-item"><strong>x64</strong><span class="muted">Target architecture</span></div>
-            <div class="summary-item"><strong>1366 × 768</strong><span class="muted">Design reference size</span></div>
-          </div>
-
-          <div class="grid">
-            <article class="card">
-              <div class="card-header">
-                <div>
-                  <h2>Compiler workflow</h2>
-                  <p class="muted">Choose folders and review a build plan.</p>
-                </div>
-                <span class="tag">Preview only</span>
-              </div>
-              <p class="help">The browser prototype cannot detect MSYS2 or execute a native build. Those tasks belong in the desktop app.</p>
-              <button class="button primary" data-go="compiler">Open compiler planner</button>
-            </article>
-
-            <article class="card">
-              <div class="card-header">
-                <div>
-                  <h2>Storyboard</h2>
-                  <p class="muted">Walk through and mark the main user flow.</p>
-                </div>
-                <span class="tag">Manual test</span>
-              </div>
-              <button class="button" data-go="storyboard">Open storyboard test</button>
-            </article>
-          </div>
-        </section>
-
-        <section class="screen" id="compiler" hidden>
-          <div class="page-heading">
-            <div>
-              <h1>Compiler planner</h1>
-              <p class="muted">Select source and output folders, then review the proposed build plan.</p>
-            </div>
-            <span class="tag">No automatic execution</span>
-          </div>
-
-          <div class="grid">
-            <article class="card stack">
-              <div>
-                <h2>Build inputs</h2>
-                <p class="help">Folder selection is read-only in this browser prototype.</p>
-              </div>
-
-              <div class="field">
-                <label for="sourceFolder">Source folder</label>
-                <div class="button-row">
-                  <button class="button" id="chooseSource">Choose source folder</button>
-                  <span class="tag" id="sourceLabel">Not selected</span>
-                </div>
-                <input class="visually-hidden" id="sourceFolder" type="file" webkitdirectory multiple>
-              </div>
-
-              <div class="field">
-                <label for="outputFolder">Output folder</label>
-                <div class="button-row">
-                  <button class="button" id="chooseOutput">Choose output folder</button>
-                  <span class="tag" id="outputLabel">Not selected</span>
-                </div>
-                <input class="visually-hidden" id="outputFolder" type="file" webkitdirectory multiple>
-              </div>
-
-              <div class="field">
-                <label for="configuration">Build configuration</label>
-                <select id="configuration">
-                  <option>Release</option>
-                  <option>Debug</option>
-                </select>
-              </div>
-
-              <div class="button-row">
-                <button class="button primary" id="reviewPlan">Review planned commands</button>
-                <button class="button" id="copyPlan">Copy plan</button>
-              </div>
-              <p class="help" id="planStatus" role="status" aria-live="polite">Choose folders to prepare the preview.</p>
-            </article>
-
-            <article class="card stack">
-              <div>
-                <h2>Detected environment</h2>
-                <p class="help">These values are placeholders until the native bootstrap performs detection.</p>
-              </div>
-              <div class="folder-name"><strong>Toolchain:</strong> MSYS2 UCRT64 — not detected by browser</div>
-              <div class="folder-name"><strong>Architecture:</strong> x64</div>
-              <div class="folder-name"><strong>Generator:</strong> CMake + Ninja</div>
-              <div class="folder-name"><strong>Output:</strong> selected output folder / build-x64</div>
-              <div class="notice">
-                Reviewing a plan does not launch commands. The production app must require a separate confirmation before running build scripts and must never launch the resulting binary.
-              </div>
-            </article>
-          </div>
-
-          <article class="card" style="margin-top:16px">
-            <div class="card-header">
-              <div>
-                <h2>Planned command template</h2>
-                <p class="help">Illustrative only. Replace the folder placeholders in the native app after validating paths and toolchain.</p>
-              </div>
-            </div>
-            <pre class="command-box" id="commandPlan"># Select source and output folders to prepare this preview.
-# Commands are displayed only; this page will not execute them.</pre>
-          </article>
-        </section>
-
-        <section class="screen" id="scripts" hidden>
-          <div class="page-heading">
-            <div>
-              <h1>Import scripts</h1>
-              <p class="muted">Select files to preview their names in this browser session.</p>
-            </div>
-            <span class="tag">Local selection only</span>
-          </div>
-
-          <article class="card stack">
-            <div>
-              <h2>Choose script files</h2>
-              <p class="help">This prototype does not upload, execute, or save selected files.</p>
-            </div>
-            <div class="button-row">
-              <button class="button primary" id="chooseScripts">Choose files</button>
-              <button class="button" id="clearScripts">Clear selection</button>
-              <input class="visually-hidden" id="scriptFiles" type="file" multiple
-                accept=".ps1,.cmd,.bat,.sh,.py,.c,.cc,.cpp,.h,.hpp,.cs,.txt">
-            </div>
-            <div class="file-list" id="scriptList" role="status" aria-live="polite">No files selected.</div>
-          </article>
-        </section>
-
-        <section class="screen" id="results" hidden>
-          <div class="page-heading">
-            <div>
-              <h1>Results</h1>
-              <p class="muted">Build results will appear here in a later native-app version.</p>
-            </div>
-            <span class="tag">No build has run</span>
-          </div>
-          <article class="card">
-            <h2>No results yet</h2>
-            <p class="muted">This web prototype has no build backend and does not run binaries. The native app can add a reviewed build log here later.</p>
-          </article>
-        </section>
-
-        <section class="screen" id="storyboard" hidden>
-          <div class="page-heading">
-            <div>
-              <h1>Storyboard test</h1>
-              <p class="muted">Manually verify the first compiler-planning flow.</p>
-            </div>
-            <button class="button" id="resetTests">Reset test marks</button>
-          </div>
-
-          <div class="notice" style="margin-bottom:16px">
-            Test goal: a user can prepare and inspect a build plan without the page executing scripts or launching a binary.
-          </div>
-
-          <div class="story-list" id="storyList">
-            <div class="story-item" data-test="navigation">
-              <span class="story-number">1</span>
-              <div><strong>Navigate to Compiler</strong><div class="help">Open the Compiler view from the left navigation.</div></div>
-              <span class="test-status">Not tested</span>
-              <button class="button mark-test">Mark passed</button>
-            </div>
-            <div class="story-item" data-test="folders">
-              <span class="story-number">2</span>
-              <div><strong>Select folders</strong><div class="help">Choose source and output folders; confirm their names appear.</div></div>
-              <span class="test-status">Not tested</span>
-              <button class="button mark-test">Mark passed</button>
-            </div>
-            <div class="story-item" data-test="plan">
-              <span class="story-number">3</span>
-              <div><strong>Review the plan</strong><div class="help">Generate and inspect the command template and configuration.</div></div>
-              <span class="test-status">Not tested</span>
-              <button class="button mark-test">Mark passed</button>
-            </div>
-            <div class="story-item" data-test="safety">
-              <span class="story-number">4</span>
-              <div><strong>Verify safe behavior</strong><div class="help">Confirm the page does not run commands or launch a binary.</div></div>
-              <span class="test-status">Not tested</span>
-              <button class="button mark-test">Mark passed</button>
-            </div>
-          </div>
-          <p class="footer-note" id="testSummary" role="status" aria-live="polite">0 of 4 storyboard checks passed.</p>
-        </section>
-      </main>
-    </div>
-  </div>
-
-  <script>
-    /*
-      Path: C:\aisteins\www\index.html
-      Filename: index.html (embedded script)
-      Definition: Handles view navigation, folder/file name previews, command-plan display,
-      clipboard copying, and manual storyboard test marks. Does not execute commands or upload files.
-    */
-    (() => {
-      const navButtons = [...document.querySelectorAll(".nav-button")];
-      const screens = [...document.querySelectorAll(".screen")];
-
-      function showView(viewName) {
-        screens.forEach(screen => { screen.hidden = screen.id !== viewName; });
-        navButtons.forEach(button => {
-          if (button.dataset.view === viewName) {
-            button.setAttribute("aria-current", "page");
-          } else {
-            button.removeAttribute("aria-current");
-          }
-        });
-        document.getElementById(viewName)?.querySelector("h1")?.focus?.();
-      }
-
-      navButtons.forEach(button =>
-        button.addEventListener("click", () => showView(button.dataset.view))
-      );
-
-      document.querySelectorAll("[data-go]").forEach(button =>
-        button.addEventListener("click", () => showView(button.dataset.go))
-      );
-
-      function selectedFolderName(input) {
-        const file = input.files && input.files[0];
-        return file?.webkitRelativePath?.split("/")[0] || file?.name || "";
-      }
-
-      const sourceInput = document.getElementById("sourceFolder");
-      const outputInput = document.getElementById("outputFolder");
-      const sourceLabel = document.getElementById("sourceLabel");
-      const outputLabel = document.getElementById("outputLabel");
-      const config = document.getElementById("configuration");
-      const plan = document.getElementById("commandPlan");
-      const planStatus = document.getElementById("planStatus");
-
-      document.getElementById("chooseSource").addEventListener("click", () => sourceInput.click());
-      document.getElementById("chooseOutput").addEventListener("click", () => outputInput.click());
-
-      function refreshFolderLabels() {
-        sourceLabel.textContent = selectedFolderName(sourceInput) || "Not selected";
-        outputLabel.textContent = selectedFolderName(outputInput) || "Not selected";
-      }
-
-      function updatePlan() {
-        const kind = config.value;
-        plan.textContent =
-`# Display only — not executed by this browser page.
-# Toolchain: MSYS2 UCRT64 (must be detected by the native app)
-# Target: x64
-# Configuration: ${kind}
-
-cmake -S "<selected source folder>" -B "<selected output folder>/build-x64" -G Ninja -DCMAKE_BUILD_TYPE=${kind}
-cmake --build "<selected output folder>/build-x64" --config ${kind} --parallel 2`;
-
-        planStatus.textContent =
-          "Plan preview prepared. No command has been run; the selected absolute paths are not exposed by this browser.";
-      }
-
-      sourceInput.addEventListener("change", refreshFolderLabels);
-      outputInput.addEventListener("change", refreshFolderLabels);
-      config.addEventListener("change", updatePlan);
-
-      document.getElementById("reviewPlan").addEventListener("click", () => {
-        updatePlan();
-        planStatus.textContent += " Review only—there is no build or execution action on this page.";
-      });
-
-      document.getElementById("copyPlan").addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(plan.textContent);
-          planStatus.textContent = "Plan copied. It was not executed.";
-        } catch {
-          planStatus.textContent = "Clipboard access is unavailable here. Select and copy the plan manually.";
+      @media (min-width: 768px) {
+        .bd-placeholder-img-lg {
+          font-size: 3.5rem;
         }
-      });
-
-      const scriptInput = document.getElementById("scriptFiles");
-      const scriptList = document.getElementById("scriptList");
-
-      document.getElementById("chooseScripts").addEventListener("click", () => scriptInput.click());
-      scriptInput.addEventListener("change", () => {
-        const names = [...scriptInput.files].map(file => file.name);
-        scriptList.textContent = names.length ? names.join("\n") : "No files selected.";
-      });
-
-      document.getElementById("clearScripts").addEventListener("click", () => {
-        scriptInput.value = "";
-        scriptList.textContent = "No files selected.";
-      });
-
-      function updateTestSummary() {
-        const rows = [...document.querySelectorAll(".story-item")];
-        const passed = rows.filter(row => row.dataset.result === "pass").length;
-        document.getElementById("testSummary").textContent =
-          `${passed} of ${rows.length} storyboard checks passed.`;
       }
-
-      document.querySelectorAll(".mark-test").forEach(button => {
-        button.addEventListener("click", () => {
-          const row = button.closest(".story-item");
-          const status = row.querySelector(".test-status");
-          row.dataset.result = "pass";
-          status.textContent = "Passed";
-          status.className = "test-status pass";
-          button.textContent = "Passed";
-          updateTestSummary();
-        });
-      });
-
-      document.getElementById("resetTests").addEventListener("click", () => {
-        document.querySelectorAll(".story-item").forEach(row => {
-          delete row.dataset.result;
-          const status = row.querySelector(".test-status");
-          status.textContent = "Not tested";
-          status.className = "test-status";
-          row.querySelector(".mark-test").textContent = "Mark passed";
-        });
-        updateTestSummary();
-      });
-    })();
-  </script>
-</body>
+      .b-example-divider {
+        width: 100%;
+        height: 3rem;
+        background-color: #0000001a;
+        border: solid rgba(0, 0, 0, 0.15);
+        border-width: 1px 0;
+        box-shadow:
+          inset 0 0.5em 1.5em #0000001a,
+          inset 0 0.125em 0.5em #00000026;
+      }
+      .b-example-vr {
+        flex-shrink: 0;
+        width: 1.5rem;
+        height: 100vh;
+      }
+      .bi {
+        vertical-align: -0.125em;
+        fill: currentColor;
+      }
+      .nav-scroller {
+        position: relative;
+        z-index: 2;
+        height: 2.75rem;
+        overflow-y: hidden;
+      }
+      .nav-scroller .nav {
+        display: flex;
+        flex-wrap: nowrap;
+        padding-bottom: 1rem;
+        margin-top: -1px;
+        overflow-x: auto;
+        text-align: center;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+      }
+      .btn-bd-primary {
+        --bd-violet-bg: #712cf9;
+        --bd-violet-rgb: 112.520718, 44.062154, 249.437846;
+        --bs-btn-font-weight: 600;
+        --bs-btn-color: var(--bs-white);
+        --bs-btn-bg: var(--bd-violet-bg);
+        --bs-btn-border-color: var(--bd-violet-bg);
+        --bs-btn-hover-color: var(--bs-white);
+        --bs-btn-hover-bg: #6528e0;
+        --bs-btn-hover-border-color: #6528e0;
+        --bs-btn-focus-shadow-rgb: var(--bd-violet-rgb);
+        --bs-btn-active-color: var(--bs-btn-hover-color);
+        --bs-btn-active-bg: #5a23c8;
+        --bs-btn-active-border-color: #5a23c8;
+      }
+      .bd-mode-toggle {
+        z-index: 1500;
+      }
+      .bd-mode-toggle .bi {
+        width: 1em;
+        height: 1em;
+      }
+      .bd-mode-toggle .dropdown-menu .active .bi {
+        display: block !important;
+      }
+    </style>
+  </head>
+  <body class="d-flex flex-column h-100">
+    <svg xmlns="http://www.w3.org/2000/svg" class="d-none">
+      <symbol id="check2" viewBox="0 0 16 16">
+        <path
+          d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"
+        ></path>
+      </symbol>
+      <symbol id="circle-half" viewBox="0 0 16 16">
+        <path
+          d="M8 15A7 7 0 1 0 8 1v14zm0 1A8 8 0 1 1 8 0a8 8 0 0 1 0 16z"
+        ></path>
+      </symbol>
+      <symbol id="moon-stars-fill" viewBox="0 0 16 16">
+        <path
+          d="M6 .278a.768.768 0 0 1 .08.858 7.208 7.208 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277.527 0 1.04-.055 1.533-.16a.787.787 0 0 1 .81.316.733.733 0 0 1-.031.893A8.349 8.349 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.752.752 0 0 1 6 .278z"
+        ></path>
+        <path
+          d="M10.794 3.148a.217.217 0 0 1 .412 0l.387 1.162c.173.518.579.924 1.097 1.097l1.162.387a.217.217 0 0 1 0 .412l-1.162.387a1.734 1.734 0 0 0-1.097 1.097l-.387 1.162a.217.217 0 0 1-.412 0l-.387-1.162A1.734 1.734 0 0 0 9.31 6.593l-1.162-.387a.217.217 0 0 1 0-.412l1.162-.387a1.734 1.734 0 0 0 1.097-1.097l.387-1.162zM13.863.099a.145.145 0 0 1 .274 0l.258.774c.115.346.386.617.732.732l.774.258a.145.145 0 0 1 0 .274l-.774.258a1.156 1.156 0 0 0-.732.732l-.258.774a.145.145 0 0 1-.274 0l-.258-.774a1.156 1.156 0 0 0-.732-.732l-.774-.258a.145.145 0 0 1 0-.274l.774-.258c.346-.115.617-.386.732-.732L13.863.1z"
+        ></path>
+      </symbol>
+      <symbol id="sun-fill" viewBox="0 0 16 16">
+        <path
+          d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0zm0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13zm8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5zM3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8zm10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0zm-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0zm9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707zM4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708z"
+        ></path>
+      </symbol>
+    </svg>
+    <div
+      class="dropdown position-fixed bottom-0 end-0 mb-3 me-3 bd-mode-toggle"
+    >
+      <button
+        class="btn btn-bd-primary py-2 dropdown-toggle d-flex align-items-center"
+        id="bd-theme"
+        type="button"
+        aria-expanded="false"
+        data-bs-toggle="dropdown"
+        aria-label="Toggle theme (auto)"
+      >
+        <svg class="bi my-1 theme-icon-active" aria-hidden="true">
+          <use href="#circle-half"></use>
+        </svg>
+        <span class="visually-hidden" id="bd-theme-text">Toggle theme</span>
+      </button>
+      <ul
+        class="dropdown-menu dropdown-menu-end shadow"
+        aria-labelledby="bd-theme-text"
+      >
+        <li>
+          <button
+            type="button"
+            class="dropdown-item d-flex align-items-center"
+            data-bs-theme-value="light"
+            aria-pressed="false"
+          >
+            <svg class="bi me-2 opacity-50" aria-hidden="true">
+              <use href="#sun-fill"></use>
+            </svg>
+            Light
+            <svg class="bi ms-auto d-none" aria-hidden="true">
+              <use href="#check2"></use>
+            </svg>
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            class="dropdown-item d-flex align-items-center"
+            data-bs-theme-value="dark"
+            aria-pressed="false"
+          >
+            <svg class="bi me-2 opacity-50" aria-hidden="true">
+              <use href="#moon-stars-fill"></use>
+            </svg>
+            Dark
+            <svg class="bi ms-auto d-none" aria-hidden="true">
+              <use href="#check2"></use>
+            </svg>
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            class="dropdown-item d-flex align-items-center active"
+            data-bs-theme-value="auto"
+            aria-pressed="true"
+          >
+            <svg class="bi me-2 opacity-50" aria-hidden="true">
+              <use href="#circle-half"></use>
+            </svg>
+            Auto
+            <svg class="bi ms-auto d-none" aria-hidden="true">
+              <use href="#check2"></use>
+            </svg>
+          </button>
+        </li>
+      </ul>
+    </div>
+    <header>
+      <!-- Fixed navbar -->
+      <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+        <div class="container-fluid">
+          <a class="navbar-brand" href="#">Fixed navbar</a>
+          <button
+            class="navbar-toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
+          >
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav me-auto mb-2 mb-md-0">
+              <li class="nav-item">
+                <a class="nav-link active" aria-current="page" href="#">Home</a>
+              </li>
+              <li class="nav-item"><a class="nav-link" href="#">Link</a></li>
+              <li class="nav-item">
+                <a class="nav-link disabled" aria-disabled="true">Disabled</a>
+              </li>
+            </ul>
+            <form class="d-flex" role="search">
+              <input
+                class="form-control me-2"
+                type="search"
+                placeholder="Search"
+                aria-label="Search"
+              />
+              <button class="btn btn-outline-success" type="submit">
+                Search
+              </button>
+            </form>
+          </div>
+        </div>
+      </nav>
+    </header>
+    <!-- Begin page content -->
+    <main class="flex-shrink-0">
+      <div class="container">
+        <h1 class="mt-5">Sticky footer with fixed navbar</h1>
+        <p class="lead">
+          Pin a footer to the bottom of the viewport in desktop browsers with
+          this custom HTML and CSS. A fixed navbar has been added with
+          <code class="small">padding-top: 60px;</code> on the
+          <code class="small">main &gt; .container</code>.
+        </p>
+        <p>
+          Back to
+          <a href="../examples/sticky-footer/">the default sticky footer</a>
+          minus the navbar.
+        </p>
+      </div>
+    </main>
+    <footer class="footer mt-auto py-3 bg-body-tertiary">
+      <div class="container">
+        <span class="text-body-secondary"
+          >Place sticky footer content here.</span
+        >
+      </div>
+    </footer>
+    <script
+      src="../assets/dist/js/bootstrap.bundle.min.js"
+      class="astro-vvvwv3sm"
+    ></script>
+  </body>
 </html>
